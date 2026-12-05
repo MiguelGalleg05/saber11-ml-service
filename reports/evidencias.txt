@@ -1,0 +1,8 @@
+﻿== docker compose ps ==
+NAME          IMAGE                      COMMAND         SERVICE   CREATED         STATUS                   PORTS saber11-api   saber11-ml-service:1.0.0   "saber11-api"   api       4 minutes ago   Up 4 minutes (healthy)   0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+
+== health ==
+HTTP/1.1 200 OK date: Sat, 05 Dec 2026 15:50:27 GMT server: uvicorn content-length: 82 content-type: application/json vary: Origin  {"status":"ok","model_loaded":true,"model_version":"1.0.0","uptime_seconds":240.1}
+
+== predict ==
+HTTP/1.1 200 OK date: Sat, 05 Dec 2026 15:50:28 GMT server: uvicorn content-length: 254 content-type: application/json vary: Origin  {"prediction":0,"label":"no_alto","probability":0.076,"decision_threshold":0.5,"score_reference":300.0,"model_version":"1.0.0","disclaimer":"Estimación estadística con fines educativos. No debe usarse para aceptar, rechazar o etiquetar a una persona."}
