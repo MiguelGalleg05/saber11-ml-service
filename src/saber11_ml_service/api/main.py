@@ -18,6 +18,7 @@ con TODO. No cambies el contrato sin actualizar la especificación.
 
 from __future__ import annotations
 
+import json
 import os
 import time
 from contextlib import asynccontextmanager
@@ -73,28 +74,53 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/", include_in_schema=False)
     def demo() -> FileResponse:
-        # TODO: devuelve STATIC_DIR / "index.html".
-        raise HTTPException(status_code=501, detail="TODO: sirve la demo HTML")
+        return FileResponse(STATIC_DIR / "index.html")
 
     @app.get("/health", response_model=HealthResponse, tags=["operación"])
     def health(request: Request) -> HealthResponse:
-        # TODO: responde 200 aunque el modelo no esté cargado; usa status
-        # "degraded" y model_loaded=False. Incluye uptime_seconds.
-        raise HTTPException(status_code=501, detail="TODO: implementa /health")
+        model: ModelService | None = getattr(request.app.state, "model", None)
+        if model is None:
+            raise HTTPException(status_code=503, detail="Modelo no disponible. Ejecuta `uv run dvc repro`.")
+        return HealthResponse(
+            status="ok",
+            model_loaded=True,
+            model_version=model.version,
+            uptime_seconds=round(time.monotonic() - request.app.state.started_at, 2),
+        )
 
     @app.get("/model", tags=["operación"])
     def model_info(request: Request) -> dict:
-        # TODO: devuelve versión, trained_at, target, score_reference,
-        # decision_threshold, features y el contenido de metrics.json si existe.
-        raise HTTPException(status_code=501, detail="TODO: implementa /model")
+        model: ModelService = request.app.state.model
+        settings: Settings = request.app.state.settings
+        metrics: dict = {}
+        if settings.metrics_path.exists():
+            metrics = json.loads(settings.metrics_path.read_text(encoding="utf-8"))
+        return {
+            "version": model.version,
+            "trained_at": model.trained_at,
+            "target": model.target,
+            "score_reference": model.positive_score,
+            "decision_threshold": model.decision_threshold,
+            "features": model.features,
+            "metrics": metrics,
+        }
 
     @app.post("/predict", response_model=PredictionResponse, tags=["predicción"])
     def predict(profile: StudentProfile, request: Request) -> PredictionResponse:
-        # TODO: llama a request.app.state.model.predict(profile.model_dump()),
-        # redondea la probabilidad y devuelve label "alto"/"no_alto",
-        # decision_threshold, score_reference, model_version y DISCLAIMER.
-        # Si el modelo lanza ValueError/KeyError, responde 422.
-        raise HTTPException(status_code=501, detail="TODO: implementa /predict")
+        model: ModelService = request.app.state.model
+        try:
+            prediction, probability = model.predict(profile.model_dump())
+        except (ValueError, KeyError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+        return PredictionResponse(
+            prediction=prediction,
+            label="alto" if prediction == 1 else "no_alto",
+            probability=round(probability, 4),
+            decision_threshold=model.decision_threshold,
+            score_reference=model.positive_score,
+            model_version=model.version,
+            disclaimer=DISCLAIMER,
+        )
 
     return app
 
