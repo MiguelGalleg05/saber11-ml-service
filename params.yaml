@@ -1,0 +1,17 @@
+ingest:
+  source: https://www.datos.gov.co/resource/kgxf-xxbe.json
+  periodo: "20221"
+  limit: 25000
+
+prepare:
+  test_size: 0.2
+  random_state: 42
+  target: punt_global
+  threshold: 300
+
+train:
+  max_iter: 250
+  learning_rate: 0.06
+  max_leaf_nodes: 31
+  l2_regularization: 1.0
+  random_state: 42

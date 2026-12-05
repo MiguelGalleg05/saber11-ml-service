@@ -1,0 +1,58 @@
+stages:
+  ingest:
+    desc: Descarga el corte 2022-1 de Saber 11 desde datos.gov.co.
+    cmd: uv run python -m saber11_ml_service.dataset
+    deps:
+      - src/saber11_ml_service/dataset.py
+      - src/saber11_ml_service/config.py
+      - params.yaml
+    params:
+      - ingest
+    outs:
+      - data/raw/saber11_20221.csv
+
+  prepare:
+    desc: Limpia, deriva variables y separa train/test.
+    cmd: uv run python -m saber11_ml_service.features
+    deps:
+      - src/saber11_ml_service/features.py
+      - src/saber11_ml_service/config.py
+      - data/raw/saber11_20221.csv
+      - params.yaml
+    params:
+      - prepare
+    outs:
+      - data/processed/train.parquet
+      - data/processed/test.parquet
+      - reports/figures/target_distribution.svg
+
+  train:
+    desc: Entrena el clasificador y guarda el artefacto.
+    cmd: uv run python -m saber11_ml_service.modeling.train
+    deps:
+      - src/saber11_ml_service/modeling/train.py
+      - src/saber11_ml_service/features.py
+      - data/processed/train.parquet
+      - params.yaml
+    params:
+      - prepare
+      - train
+    outs:
+      - models/model.joblib:
+          cache: false
+
+  evaluate:
+    desc: Calcula métricas sobre el conjunto de prueba y las publica.
+    cmd: uv run python -m saber11_ml_service.modeling.evaluate
+    deps:
+      - src/saber11_ml_service/modeling/evaluate.py
+      - src/saber11_ml_service/features.py
+      - models/model.joblib
+      - data/processed/test.parquet
+      - params.yaml
+    metrics:
+      - reports/metrics.json:
+          cache: false
+    outs:
+      - reports/metrics.md:
+          cache: false

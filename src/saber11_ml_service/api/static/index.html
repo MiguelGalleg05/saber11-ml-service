@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Saber 11 · Demo de predicción</title>
+  <style>
+    :root {
+      --navy: #0b1b33;
+      --ink: #16181d;
+      --muted: #5b6170;
+      --orange: #ff7c1a;
+      --magenta: #cb318e;
+      --green: #7fc200;
+      --paper: #f4f6fa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 28px 24px 22px;
+      border-bottom: 6px solid var(--orange);
+    }
+    header .wrap, main { max-width: 1080px; margin: 0 auto; }
+    .brand { font-weight: 800; letter-spacing: .5px; font-size: 20px; }
+    .brand span { color: var(--orange); }
+    h1 { margin: 10px 0 6px; font-size: 30px; line-height: 1.15; }
+    header p { margin: 0; color: #cfd8e8; max-width: 760px; }
+    main { padding: 24px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 22px; }
+    .card {
+      background: #fff; border-radius: 14px; padding: 22px;
+      box-shadow: 0 8px 24px rgba(11, 27, 51, .08);
+    }
+    h2 { margin: 0 0 14px; font-size: 18px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    select, button { font: inherit; }
+    select {
+      width: 100%; padding: 9px 10px; border: 1px solid #d6dce8;
+      border-radius: 8px; background: #fff; color: var(--ink);
+    }
+    button {
+      margin-top: 18px; width: 100%; border: 0; border-radius: 10px;
+      padding: 13px 16px; background: var(--orange); color: #fff;
+      font-weight: 700; cursor: pointer;
+    }
+    button:disabled { opacity: .6; cursor: wait; }
+    .result { display: flex; flex-direction: column; gap: 12px; }
+    .badge {
+      display: inline-block; padding: 6px 10px; border-radius: 999px;
+      background: #eef1f6; color: var(--muted); font-size: 12px; width: fit-content;
+    }
+    .probability { font-size: 52px; font-weight: 800; line-height: 1; color: var(--navy); }
+    .bar { height: 12px; background: #e9edf4; border-radius: 999px; overflow: hidden; }
+    .bar > div { height: 100%; width: 0; background: var(--orange); transition: width .5s ease; }
+    .label { font-size: 20px; font-weight: 700; }
+    .muted { color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .error { color: #b00020; font-size: 14px; }
+    details { margin-top: 12px; }
+    pre { background: #0b1b33; color: #d7e2f5; padding: 12px; border-radius: 8px; overflow: auto; font-size: 12px; }
+    footer { max-width: 1080px; margin: 0 auto 32px; padding: 0 24px; color: var(--muted); font-size: 12px; }
+    @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand">Estud-<span>IA</span> · Workshop 2026</div>
+      <h1>¿Alcanzará 300+ puntos en Saber 11?</h1>
+      <p>Demo del servicio. Diligencia el contexto del estudiante y consulta la probabilidad estimada por el modelo. Es una estimación educativa, no una decisión sobre una persona.</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Perfil de entrada</h2>
+      <form id="predict-form">
+        <div class="grid">
+          <div><label for="area">Área del colegio</label>
+            <select id="area" name="cole_area_ubicacion"><option>URBANO</option><option>RURAL</option></select></div>
+          <div><label for="calendario">Calendario</label>
+            <select id="calendario" name="cole_calendario"><option>A</option><option>B</option><option>OTRO</option></select></div>
+          <div><label for="caracter">Carácter</label>
+            <select id="caracter" name="cole_caracter"><option>ACADÉMICO</option><option>TÉCNICO</option><option>TÉCNICO/ACADÉMICO</option><option>NO APLICA</option></select></div>
+          <div><label for="jornada">Jornada</label>
+            <select id="jornada" name="cole_jornada"><option>COMPLETA</option><option>MAÑANA</option><option>TARDE</option><option>NOCHE</option><option>SABATINA</option><option>UNICA</option></select></div>
+          <div><label for="naturaleza">Naturaleza</label>
+            <select id="naturaleza" name="cole_naturaleza"><option>OFICIAL</option><option>NO OFICIAL</option></select></div>
+          <div><label for="genero">Género</label>
+            <select id="genero" name="estu_genero"><option>F</option><option>M</option></select></div>
+          <div><label for="edu-madre">Educación de la madre</label>
+            <select id="edu-madre" name="fami_educacionmadre">
+              <option>Ninguno</option><option>Primaria incompleta</option><option>Primaria completa</option>
+              <option>Secundaria (Bachillerato) incompleta</option><option selected>Secundaria (Bachillerato) completa</option>
+              <option>Técnica o tecnológica completa</option><option>Educación profesional completa</option><option>Postgrado</option><option>No sabe</option>
+            </select></div>
+          <div><label for="edu-padre">Educación del padre</label>
+            <select id="edu-padre" name="fami_educacionpadre">
+              <option>Ninguno</option><option>Primaria incompleta</option><option selected>Primaria completa</option>
+              <option>Secundaria (Bachillerato) incompleta</option><option>Secundaria (Bachillerato) completa</option>
+              <option>Técnica o tecnológica completa</option><option>Educación profesional completa</option><option>Postgrado</option><option>No sabe</option>
+            </select></div>
+          <div><label for="estrato">Estrato</label>
+            <select id="estrato" name="fami_estratovivienda"><option>Estrato 1</option><option selected>Estrato 2</option><option>Estrato 3</option><option>Estrato 4</option><option>Estrato 5</option><option>Estrato 6</option><option>Sin Estrato</option></select></div>
+          <div><label for="personas">Personas en el hogar</label>
+            <select id="personas" name="fami_personashogar"><option>1 a 2</option><option selected>3 a 4</option><option>5 a 6</option><option>7 a 8</option><option>9 o más</option></select></div>
+          <div><label for="computador">¿Tiene computador?</label>
+            <select id="computador" name="fami_tienecomputador"><option>Si</option><option>No</option></select></div>
+          <div><label for="internet">¿Tiene internet?</label>
+            <select id="internet" name="fami_tieneinternet"><option>Si</option><option>No</option></select></div>
+        </div>
+        <button id="submit" type="submit">Predecir probabilidad</button>
+      </form>
+    </section>
+
+    <section class="card result" aria-live="polite">
+      <h2>Resultado</h2>
+      <span class="badge" id="status">Sin consultar</span>
+      <div class="probability" id="probability">—</div>
+      <div class="bar"><div id="bar"></div></div>
+      <div class="label" id="label">Envía el formulario para ver la estimación.</div>
+      <p class="muted" id="meta">El servicio responde en <code>POST /predict</code>. Documentación interactiva en <a href="/docs">/docs</a>.</p>
+      <p class="error" id="error" role="alert"></p>
+      <details><summary>Ver respuesta JSON</summary><pre id="json">{}</pre></details>
+      <p class="muted">Modelo estimado con datos públicos de Saber 11 (ICFES). No usar para decisiones individuales.</p>
+    </section>
+  </main>
+
+  <footer>
+    De Unnamed.ipynb a Status 200 · Universidad EAFIT · 5 de diciembre de 2026
+  </footer>
+
+  <script>
+    const form = document.getElementById("predict-form");
+    const button = document.getElementById("submit");
+    const els = {
+      status: document.getElementById("status"),
+      probability: document.getElementById("probability"),
+      bar: document.getElementById("bar"),
+      label: document.getElementById("label"),
+      meta: document.getElementById("meta"),
+      error: document.getElementById("error"),
+      json: document.getElementById("json"),
+    };
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      els.error.textContent = "";
+      els.status.textContent = "Consultando…";
+      const payload = Object.fromEntries(new FormData(form).entries());
+      try {
+        const response = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Error del servicio");
+        const pct = Math.round(data.probability * 100);
+        els.status.textContent = `HTTP ${response.status} OK`;
+        els.probability.textContent = `${pct}%`;
+        els.bar.style.width = `${pct}%`;
+        els.bar.style.background = data.prediction === 1 ? "var(--green)" : "var(--orange)";
+        els.label.textContent = data.prediction === 1
+          ? "Probabilidad alta de alcanzar 300+"
+          : "Probabilidad baja de alcanzar 300+";
+        els.meta.textContent = `Modelo v${data.model_version} · umbral ${data.decision_threshold} · referencia ${data.score_reference} puntos`;
+        els.json.textContent = JSON.stringify(data, null, 2);
+      } catch (error) {
+        els.status.textContent = "Error";
+        els.error.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

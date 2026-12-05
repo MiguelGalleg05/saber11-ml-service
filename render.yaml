@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: saber11-ml-service
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: MODEL_PATH
+        value: /app/models/model.joblib
+      - key: METRICS_PATH
+        value: /app/reports/metrics.json
+      - key: MODEL_VERSION
+        value: "1.0.0"
