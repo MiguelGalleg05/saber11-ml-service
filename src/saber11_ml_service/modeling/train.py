@@ -21,11 +21,17 @@ from datetime import UTC, datetime
 
 import joblib
 import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder
 
 from saber11_ml_service.config import (
+    CATEGORICAL_FEATURES,
     FEATURE_COLUMNS,
     MODEL_PATH,
+    NUMERIC_FEATURES,
     TARGET_NAME,
     TRAIN_PATH,
     load_params,
@@ -34,7 +40,20 @@ from saber11_ml_service.config import (
 
 def build_pipeline(train_params: dict) -> Pipeline:
     """Construye el pipeline de preprocesamiento + clasificador."""
-    raise NotImplementedError("TODO: implementa build_pipeline (OneHot + Imputer + HGB)")
+    preprocessor = ColumnTransformer(
+        transformers=[
+            ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), CATEGORICAL_FEATURES),
+            ("num", SimpleImputer(strategy="median"), NUMERIC_FEATURES),
+        ]
+    )
+    classifier = HistGradientBoostingClassifier(
+        max_iter=int(train_params["max_iter"]),
+        learning_rate=float(train_params["learning_rate"]),
+        max_leaf_nodes=int(train_params["max_leaf_nodes"]),
+        l2_regularization=float(train_params["l2_regularization"]),
+        random_state=int(train_params["random_state"]),
+    )
+    return Pipeline([("preprocessor", preprocessor), ("classifier", classifier)])
 
 
 def main() -> None:

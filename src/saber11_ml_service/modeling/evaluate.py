@@ -18,7 +18,17 @@ from __future__ import annotations
 import json
 
 import joblib
+import numpy as np
 import pandas as pd
+from sklearn.metrics import (
+    accuracy_score,
+    brier_score_loss,
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+)
 
 from saber11_ml_service.config import (
     FEATURE_COLUMNS,
@@ -36,13 +46,23 @@ def compute_metrics(
     probabilities: pd.Series | list[float],
     decision_threshold: float,
 ) -> dict:
-    """Calcula las métricas del modelo.
+    """Calcula las métricas del modelo."""
+    proba = np.array(probabilities)
+    y_pred = (proba >= decision_threshold).astype(int)
+    tn, fp, fn, tp = confusion_matrix(y_true, y_pred).ravel()
+    positive_rate = float(pd.Series(y_true).mean())
+    baseline = max(positive_rate, 1 - positive_rate)
 
-    Devuelve un dict con estas claves (redondeadas a 4 decimales):
-    `roc_auc`, `accuracy`, `precision`, `recall`, `f1`, `brier`,
-    `baseline_accuracy` y `confusion_matrix` (tn, fp, fn, tp).
-    """
-    raise NotImplementedError("TODO: implementa compute_metrics (ver docstring)")
+    return {
+        "roc_auc": round(float(roc_auc_score(y_true, proba)), 4),
+        "accuracy": round(float(accuracy_score(y_true, y_pred)), 4),
+        "precision": round(float(precision_score(y_true, y_pred)), 4),
+        "recall": round(float(recall_score(y_true, y_pred)), 4),
+        "f1": round(float(f1_score(y_true, y_pred)), 4),
+        "brier": round(float(brier_score_loss(y_true, proba)), 4),
+        "baseline_accuracy": round(baseline, 4),
+        "confusion_matrix": {"tn": int(tn), "fp": int(fp), "fn": int(fn), "tp": int(tp)},
+    }
 
 
 def main() -> None:

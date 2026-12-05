@@ -65,3 +65,72 @@ stages:
       hash: md5
       md5: 99955ffd79b6d2b570c077c8aabd05c6
       size: 864
+  train:
+    cmd: uv run python -m saber11_ml_service.modeling.train
+    deps:
+    - path: data/processed/train.parquet
+      hash: md5
+      md5: 8ad5047d825f3839b64c63f19c66f4a9
+      size: 88574
+    - path: params.yaml
+      hash: md5
+      md5: 660c4cf0464054c8f84eaf665ad33c0d
+      size: 314
+    - path: src/saber11_ml_service/features.py
+      hash: md5
+      md5: ffd506cfc87ac06258939cc6b61c774e
+      size: 4695
+    - path: src/saber11_ml_service/modeling/train.py
+      hash: md5
+      md5: e5d1bcf7a8ef168203f8f95f3b6674b1
+      size: 2951
+    params:
+      params.yaml:
+        prepare:
+          test_size: 0.2
+          random_state: 42
+          target: punt_global
+          threshold: 300
+        train:
+          max_iter: 250
+          learning_rate: 0.06
+          max_leaf_nodes: 31
+          l2_regularization: 1.0
+          random_state: 42
+    outs:
+    - path: models/model.joblib
+      hash: md5
+      md5: 0857fa083a62ee5d05b6e9c4d1177cb7
+      size: 245557
+  evaluate:
+    cmd: uv run python -m saber11_ml_service.modeling.evaluate
+    deps:
+    - path: data/processed/test.parquet
+      hash: md5
+      md5: c20bea5efeafe442a8abf80ee7202b92
+      size: 30261
+    - path: models/model.joblib
+      hash: md5
+      md5: 0857fa083a62ee5d05b6e9c4d1177cb7
+      size: 245557
+    - path: params.yaml
+      hash: md5
+      md5: 660c4cf0464054c8f84eaf665ad33c0d
+      size: 314
+    - path: src/saber11_ml_service/features.py
+      hash: md5
+      md5: ffd506cfc87ac06258939cc6b61c774e
+      size: 4695
+    - path: src/saber11_ml_service/modeling/evaluate.py
+      hash: md5
+      md5: bbf8a64e7870a60d5c5ccc6d5e82a75c
+      size: 4128
+    outs:
+    - path: reports/metrics.json
+      hash: md5
+      md5: 4c0f62477b0024be8d927c4a5fcc819e
+      size: 462
+    - path: reports/metrics.md
+      hash: md5
+      md5: 3b5b25347df2e6a4ba918b164649a8e9
+      size: 475
