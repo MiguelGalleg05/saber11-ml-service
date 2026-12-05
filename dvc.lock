@@ -1,0 +1,67 @@
+schema: '2.0'
+stages:
+  ingest:
+    cmd: uv run python -m saber11_ml_service.dataset
+    deps:
+    - path: params.yaml
+      hash: md5
+      md5: 660c4cf0464054c8f84eaf665ad33c0d
+      size: 314
+    - path: src/saber11_ml_service/config.py
+      hash: md5
+      md5: f95103dbcb7f25a317ebc54eabee11ed
+      size: 2671
+    - path: src/saber11_ml_service/dataset.py
+      hash: md5
+      md5: 0343d6f7275cc5388d6212a65ce52a29
+      size: 3133
+    params:
+      params.yaml:
+        ingest:
+          source: https://www.datos.gov.co/resource/kgxf-xxbe.json
+          periodo: '20221'
+          limit: 25000
+    outs:
+    - path: data/raw/saber11_20221.csv
+      hash: md5
+      md5: ad123222ca7ed6c8ce4a5bd6fc8ebbc1
+      size: 2354043
+  prepare:
+    cmd: uv run python -m saber11_ml_service.features
+    deps:
+    - path: data/raw/saber11_20221.csv
+      hash: md5
+      md5: ad123222ca7ed6c8ce4a5bd6fc8ebbc1
+      size: 2354043
+    - path: params.yaml
+      hash: md5
+      md5: 660c4cf0464054c8f84eaf665ad33c0d
+      size: 314
+    - path: src/saber11_ml_service/config.py
+      hash: md5
+      md5: f95103dbcb7f25a317ebc54eabee11ed
+      size: 2671
+    - path: src/saber11_ml_service/features.py
+      hash: md5
+      md5: ffd506cfc87ac06258939cc6b61c774e
+      size: 4695
+    params:
+      params.yaml:
+        prepare:
+          test_size: 0.2
+          random_state: 42
+          target: punt_global
+          threshold: 300
+    outs:
+    - path: data/processed/test.parquet
+      hash: md5
+      md5: c20bea5efeafe442a8abf80ee7202b92
+      size: 30261
+    - path: data/processed/train.parquet
+      hash: md5
+      md5: 8ad5047d825f3839b64c63f19c66f4a9
+      size: 88574
+    - path: reports/figures/target_distribution.svg
+      hash: md5
+      md5: 99955ffd79b6d2b570c077c8aabd05c6
+      size: 864

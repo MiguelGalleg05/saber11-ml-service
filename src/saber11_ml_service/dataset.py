@@ -18,38 +18,68 @@ from pathlib import Path
 
 import pandas as pd
 
-from saber11_ml_service.config import RAW_PATH, load_params
+import os
+import time
+
+import httpx
+
+from saber11_ml_service.config import RAW_FEATURES, RAW_PATH, TARGET_COLUMN, load_params
 
 RETRIES = 3
 TIMEOUT_SECONDS = 90
 
 
 def build_query(params: dict) -> dict[str, str]:
-    """Construye la consulta SoQL.
-
-    Pistas:
-    - Selecciona solo las columnas de RAW_FEATURES y TARGET_COLUMN.
-    - Filtra por `periodo` con el valor de params.yaml.
-    - Ordena por `:id` y usa `$limit` para no traer todo el dataset.
-    """
-    raise NotImplementedError("TODO: implementa build_query (ver pistas en el docstring)")
+    """Construye la consulta SoQL."""
+    return {
+        "$select": ",".join(RAW_FEATURES + [TARGET_COLUMN]),
+        "$where": f"periodo='{params['periodo']}'",
+        "$limit": str(params["limit"]),
+        "$order": ":id",
+    }
 
 
 def download_dataset(params: dict) -> pd.DataFrame:
-    """Descarga el corte y devuelve un DataFrame.
+    """Descarga el corte y devuelve un DataFrame con reintentos."""
+    headers = {}
+    token = os.getenv("SOCRATA_APP_TOKEN")
+    if token:
+        headers["X-App-Token"] = token
 
-    Pistas:
-    - Usa `httpx.get(params["source"], params=build_query(params), timeout=...)`.
-    - Reintenta hasta RETRIES veces con una espera creciente.
-    - Si la respuesta no trae filas, lanza un error explicativo.
-    - Puedes enviar `SOCRATA_APP_TOKEN` en la cabecera `X-App-Token` si existe.
-    """
-    raise NotImplementedError("TODO: implementa download_dataset con httpx")
+    last_error: Exception | None = None
+    for attempt in range(RETRIES):
+        try:
+            response = httpx.get(
+                params["source"],
+                params=build_query(params),
+                headers=headers,
+                timeout=TIMEOUT_SECONDS,
+            )
+            response.raise_for_status()
+            data = response.json()
+            if not data:
+                raise ValueError(
+                    f"La API devolvió 0 filas para periodo={params['periodo']}. "
+                    "Verifica el filtro o usa el CSV de respaldo."
+                )
+            return pd.DataFrame(data)
+        except Exception as exc:
+            last_error = exc
+            if attempt < RETRIES - 1:
+                time.sleep(2**attempt)
+
+    raise RuntimeError(f"Falló después de {RETRIES} intentos: {last_error}") from last_error
 
 
 def validate(df: pd.DataFrame) -> None:
     """Valida que el DataFrame tenga las columnas y el tamaño mínimos."""
-    raise NotImplementedError("TODO: valida columnas faltantes y mínimo de filas")
+    required = set(RAW_FEATURES + [TARGET_COLUMN])
+    missing = required - set(df.columns)
+    if missing:
+        raise ValueError(f"Faltan columnas en los datos descargados: {missing}")
+    min_rows = 1000
+    if len(df) < min_rows:
+        raise ValueError(f"Muy pocas filas: {len(df):,} < {min_rows:,}. Verifica el filtro de periodo.")
 
 
 def main() -> None:

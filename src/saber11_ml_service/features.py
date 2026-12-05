@@ -20,6 +20,7 @@ import pandas as pd
 from sklearn.model_selection import train_test_split
 
 from saber11_ml_service.config import (
+    CATEGORICAL_FEATURES,
     FEATURE_COLUMNS,
     FIGURES_DIR,
     RAW_PATH,
@@ -64,23 +65,39 @@ def _clean_category(series: pd.Series) -> pd.Series:
 
 
 def build_features(df: pd.DataFrame) -> pd.DataFrame:
-    """Deriva las variables numéricas que verá el modelo.
+    """Deriva las variables numéricas que verá el modelo."""
+    out = df.copy()
 
-    Debes producir, como mínimo:
-    - `estrato`: número 1–6, 0 para "Sin Estrato".
-    - `educacion_madre_nivel` y `educacion_padre_nivel`: usa EDUCATION_LEVEL.
-    - `personas_hogar`: usa HOUSEHOLD_SIZE.
-    - `tiene_computador` y `tiene_internet`: 1 si la respuesta es "Si", 0 si no.
+    # Limpiar columnas categóricas para el OneHotEncoder
+    for col in CATEGORICAL_FEATURES:
+        if col in out.columns:
+            out[col] = _clean_category(out[col])
 
-    Las columnas categóricas se limpian con `_clean_category` para que el
-    OneHotEncoder reciba valores estables.
-    """
-    raise NotImplementedError("TODO: implementa build_features (ver docstring)")
+    # estrato: "Estrato 1" → 1 … "Estrato 6" → 6, cualquier otro valor → 0
+    strato_raw = _clean_category(out["fami_estratovivienda"])
+    out["estrato"] = strato_raw.map(
+        lambda v: int(v.split()[-1])
+        if v.startswith("Estrato ") and v.split()[-1].isdigit()
+        else 0
+    )
+
+    # educación padres: mapeo ordinal, NaN si el valor no está en el diccionario
+    out["educacion_madre_nivel"] = _clean_category(out["fami_educacionmadre"]).map(EDUCATION_LEVEL)
+    out["educacion_padre_nivel"] = _clean_category(out["fami_educacionpadre"]).map(EDUCATION_LEVEL)
+
+    # personas en el hogar: mapeo a punto medio del rango, NaN si no reconocido
+    out["personas_hogar"] = _clean_category(out["fami_personashogar"]).map(HOUSEHOLD_SIZE)
+
+    # binarias
+    out["tiene_computador"] = (_clean_category(out["fami_tienecomputador"]) == "Si").astype(int)
+    out["tiene_internet"] = (_clean_category(out["fami_tieneinternet"]) == "Si").astype(int)
+
+    return out
 
 
 def build_target(df: pd.DataFrame, threshold: float) -> pd.Series:
     """Convierte `punt_global` en 0/1 usando el umbral (por defecto 300)."""
-    raise NotImplementedError("TODO: implementa build_target")
+    return (pd.to_numeric(df[TARGET_COLUMN], errors="coerce") >= threshold).astype(int).rename(TARGET_NAME)
 
 
 def main() -> None:
